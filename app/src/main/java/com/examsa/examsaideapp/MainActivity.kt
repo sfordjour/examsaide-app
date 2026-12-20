@@ -79,9 +79,9 @@ class MainActivity : AppCompatActivity() {
         settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW   // HTTPS only
         settings.useWideViewPort = true
         settings.loadWithOverviewMode = true
-        settings.builtInZoomControls = false
-        settings.displayZoomControls = false
-        settings.setSupportZoom(false)
+        settings.builtInZoomControls = true    // pinch to zoom in and out
+        settings.displayZoomControls = false   // no on-screen +/- buttons
+        settings.setSupportZoom(true)
         settings.mediaPlaybackRequiresUserGesture = false
 
         // Cookie persistence - keep users logged in
