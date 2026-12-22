@@ -14,6 +14,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import com.google.firebase.messaging.FirebaseMessaging
 
+// 1.1.2 (versionCode 6): pinch-to-zoom. Signed with the upload key reset on 22 Dec 2026.
 class MainActivity : AppCompatActivity() {
 
     companion object {
