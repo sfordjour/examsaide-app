@@ -18,16 +18,16 @@ jobs:
           set -u
           fail=0
           check () {
-            url="$1"; must="$2"
-            body=$(curl -sS -L --max-time 30 -A "ExamsAide-SiteCheck" -w '\n%{http_code} %{time_total}' "$url") || { echo "FAIL $url (no answer)"; fail=1; return; }
-            meta=$(echo "$body" | tail -n1); code=${meta%% *}; secs=${meta##* }
-            page=$(echo "$body" | sed '$d')
+            url="$1"; must="$2"; f=/tmp/page.html
+            meta=$(curl -sS -L --compressed --max-time 30 -A "ExamsAide-SiteCheck" -o "$f" -w '%{http_code} %{time_total} %{size_download}' "$url") || { echo "FAIL $url (no answer)"; fail=1; return; }
+            read -r code secs bytes <<< "$meta"; kb=$(( bytes / 1024 ))
             if [ "$code" != "200" ]; then echo "FAIL $url HTTP $code"; fail=1; return; fi
-            if echo "$page" | grep -qiE 'class="[^"]*errorbox|<b>(Fatal error|Parse error|Warning)</b>|Error code: |Coding error detected'; then
+            if grep -qiE 'class="[^"]*errorbox|<b>(Fatal error|Parse error|Warning)</b>|Error code: |Coding error detected' "$f"; then
               echo "FAIL $url shows an error message"; fail=1; return; fi
-            if [ -n "$must" ] && ! echo "$page" | grep -qi "$must"; then echo "FAIL $url is missing \"$must\""; fail=1; return; fi
+            if [ -n "$must" ] && ! grep -qi "$must" "$f"; then echo "FAIL $url is missing \"$must\""; fail=1; return; fi
             if awk "BEGIN{exit !($secs > 10)}"; then echo "WARN $url slow (${secs}s)"; fi
-            echo "PASS $url (${secs}s)"
+            if [ "$kb" -gt 1024 ]; then echo "WARN $url is heavy (${kb} KB downloaded, slow on mobile data)"; fi
+            echo "PASS $url (${secs}s, ${kb} KB)"
           }
           B=https://learn.examsaide.com
           check "$B/"                                          "ExamsAide"
