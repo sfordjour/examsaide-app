@@ -1,0 +1,40 @@
+name: Journey check (sign-up to Paystack)
+
+# Once a day a real browser signs up a new throwaway student, answers "Who are you?",
+# opens a buy page and presses Pay until the Paystack checkout appears. It never pays.
+# Test accounts (zzselftest-web-...@example.com) are deleted by the nightly Moodle self-test.
+on:
+  schedule:
+    - cron: '41 6 * * *'
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: 'Site to test'
+        default: 'https://teach.examsaide.com'
+
+jobs:
+  journey:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install browser
+        run: |
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null
+          npm install playwright@1
+          npx playwright install --with-deps chromium
+      - name: Run journey
+        env:
+          BASE_URL: ${{ github.event.inputs.base_url || 'https://teach.examsaide.com' }}
+          NODE_PATH: /tmp/pw/node_modules
+        run: node tools/journey-check.js
+      - name: Keep screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: journey-screenshots
+          path: journey-shots
+          retention-days: 7
