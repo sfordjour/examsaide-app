@@ -23,7 +23,7 @@ jobs:
             meta=$(echo "$body" | tail -n1); code=${meta%% *}; secs=${meta##* }
             page=$(echo "$body" | sed '$d')
             if [ "$code" != "200" ]; then echo "FAIL $url HTTP $code"; fail=1; return; fi
-            if echo "$page" | grep -qiE "Debug info|Stack trace|Fatal error|Coding error detected|error/moodle|Exception - |Parse error"; then
+            if echo "$page" | grep -qiE 'class="[^"]*errorbox|<b>(Fatal error|Parse error|Warning)</b>|Error code: |Coding error detected'; then
               echo "FAIL $url shows an error message"; fail=1; return; fi
             if [ -n "$must" ] && ! echo "$page" | grep -qi "$must"; then echo "FAIL $url is missing \"$must\""; fail=1; return; fi
             if awk "BEGIN{exit !($secs > 10)}"; then echo "WARN $url slow (${secs}s)"; fi
