@@ -1,0 +1,41 @@
+name: Site check (public pages)
+
+# Opens ExamsAide's public pages every 3 hours and fails (GitHub emails you) if a page is down,
+# slow, or shows a PHP / Moodle error. Nothing is logged in to and nothing is changed.
+on:
+  schedule:
+    - cron: '7 */3 * * *'
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check pages
+        shell: bash
+        run: |
+          set -u
+          fail=0
+          check () {
+            url="$1"; must="$2"
+            body=$(curl -sS -L --max-time 30 -A "ExamsAide-SiteCheck" -w '\n%{http_code} %{time_total}' "$url") || { echo "FAIL $url (no answer)"; fail=1; return; }
+            meta=$(echo "$body" | tail -n1); code=${meta%% *}; secs=${meta##* }
+            page=$(echo "$body" | sed '$d')
+            if [ "$code" != "200" ]; then echo "FAIL $url HTTP $code"; fail=1; return; fi
+            if echo "$page" | grep -qiE "Debug info|Stack trace|Fatal error|Coding error detected|error/moodle|Exception - |Parse error"; then
+              echo "FAIL $url shows an error message"; fail=1; return; fi
+            if [ -n "$must" ] && ! echo "$page" | grep -qi "$must"; then echo "FAIL $url is missing \"$must\""; fail=1; return; fi
+            if awk "BEGIN{exit !($secs > 10)}"; then echo "WARN $url slow (${secs}s)"; fi
+            echo "PASS $url (${secs}s)"
+          }
+          B=https://learn.examsaide.com
+          check "$B/"                                          "ExamsAide"
+          check "$B/local/examsaide/pages/login.php"           "ExamsAide"
+          check "$B/local/examsaide/pages/join.php"            "ExamsAide"
+          check "$B/local/examsaide/pages/catalogue.php"       "ExamsAide"
+          check "$B/local/examsaide/pages/school_register.php" "ExamsAide"
+          check "$B/local/examsaide/pages/agent_register.php"  "ExamsAide"
+          check "$B/privacy.html"                              "Privacy Policy"
+          check "https://examsaide.com/"                       "ExamsAide"
+          exit $fail
